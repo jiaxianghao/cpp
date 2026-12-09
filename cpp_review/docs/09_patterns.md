@@ -1,8 +1,108 @@
 # 设计模式：识别变化，再选择结构
 
+[上一章](08_refactoring.md) · [目录](../README.md) · [下一章](10_project.md) · [配套源码](../examples/09_patterns.cpp)
+
+> **评审问题**　订单提交后要发通知。接入旧打印机、加日志、允许多个订阅者，这三件事分别会改到哪里？
+
+## 先沿一次调用走一遍
+
+假设现有调用方只认识 `send()`，旧打印机却只提供 `print_text()`。打印结果还要带一层日志。把两种变化分开看。
+
+```text
+调用方
+  │ send()
+  ▼
+日志装饰器       保持 send()，添加前缀
+  │ send()
+  ▼
+打印机适配器     将 send() 翻译为 print_text()
+  │ print_text()
+  ▼
+旧打印机         返回 legacy
+```
+
+**独立实验 · C++11**　先用具体对象组合，暂时不引入动态分配。对照配套源码中使用 `unique_ptr` 的版本，注意这里谁负责保证引用有效。
+
+```cpp
+#include <iostream>
+#include <string>
+
+struct sender_interface
+{
+    virtual ~sender_interface() = default;
+    virtual std::string send() const = 0;
+};
+
+struct legacy_printer
+{
+    std::string print_text() const
+    {
+        return "legacy";
+    }
+};
+
+class printer_adapter : public sender_interface
+{
+public:
+    std::string send() const override
+    {
+        return printer_.print_text();
+    }
+
+private:
+    legacy_printer printer_;
+};
+
+class logging_sender : public sender_interface
+{
+public:
+    explicit logging_sender(const sender_interface &inner)
+        : inner_(inner)
+    {
+    }
+
+    std::string send() const override
+    {
+        return "log:" + inner_.send();
+    }
+
+private:
+    const sender_interface &inner_;
+};
+
+int main()
+{
+    printer_adapter printer;
+    logging_sender logged(printer);
+    std::cout << printer.send() << '\n' << logged.send() << '\n';
+}
+```
+
+输出为 `legacy` 和 `log:legacy`。`printer` 先构造，`logged` 先销毁。若把装饰器从函数里返回，而它还引用函数内的局部打印机，就会留下悬空引用。此时可改成让装饰器持有被包装对象的 `unique_ptr`，或者让外部对象明确管理两者的生命周期。
+
+### 需求再变，先找受影响的接口
+
+|新需求|先改哪里|理由|
+|---|---|---|
+|增加邮件发送|增加 `sender_interface` 的实现|调用方仍只需要 `send`|
+|日志可开可关|在组装时决定是否包装|打印和邮件代码无需知道日志配置|
+|固定通知流程，由子类决定发送器|在流程中留出创建方法|工厂方法把创建推迟到子类|
+|提交后库存与统计也要收到事件|考虑让多个处理器订阅|先规定通知顺序、退订和失败处理|
+
+<details>
+<summary>自测：只有一个打印调用点，没有邮件、替换和复用需求，还值得引入这一套吗？</summary>
+
+先直接调用 `print_text()`，让一次性日志留在调用点。出现多个调用方都需要相同接口，或日志需要跨多种实现复用时，再评估上面的结构。设计要能指出具体省掉了哪些重复修改。
+
+</details>
+
+---
+
 模式是反复出现的设计问题的一种协作结构，不是必须集齐的类名。读每个模式时先回答：变化发生在哪里？谁持有谁？通过什么接口替换？额外间接层值得吗？
 
-## 五个可执行实验
+## 配套实验 · C++17
+
+### 五个模式在源码中的位置
 
 运行 `./build/09_patterns`，对应 [源码](../examples/09_patterns.cpp)。每个例子故意缩小业务，只保留角色关系。
 
@@ -46,3 +146,7 @@ Singleton 会隐藏依赖和共享状态，不能因为“系统里目前只有�
 6. 用两段直接函数调用替换一个你认为多余的模式，解释简化后的收益与失去的扩展能力。
 
 过关标准：不看类名也能识别五个模式的角色；能指出当前综合项目只需要 Strategy 的理由；不把设计模式数量当作设计质量。
+
+---
+
+[上一章](08_refactoring.md) · [目录](../README.md) · [下一章](10_project.md)
