@@ -1,0 +1,26 @@
+nanomsg-ipc-demo/Makefile
+  h_b711f9350f4837 1-19
+nanomsg-ipc-demo/client.cc
+  h_b711f9350f4837 1-46
+nanomsg-ipc-demo/demo.h
+  h_b711f9350f4837 1-55
+nanomsg-ipc-demo/demo_wan.pb.cc
+  h_b711f9350f4837 1-2396
+nanomsg-ipc-demo/demo_wan.pb.h
+  h_b711f9350f4837 1-1491
+nanomsg-ipc-demo/demo_wan.proto
+  h_b711f9350f4837 1-30
+nanomsg-ipc-demo/server.cc
+  h_b711f9350f4837 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "516100d81f825b7aaba5fd081ed46aed29243608",
+  "prompts": {},
+  "humans": {
+    "h_b711f9350f4837": {
+      "author": "xianghao.jia@uisee.com <xianghao.jia@uisee.com>"
+    }
+  }
+}
